@@ -8,6 +8,9 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- ``WTF_CSRF_SSL_STRICT`` identifies the source origin from the ``Origin``
+  header when the request has one, and only falls back to ``Referer``
+  otherwise. :issue:`455`
 
 Version 1.3.0
 -------------

@@ -143,6 +143,44 @@ def test_same_origin(client):
     assert response.status_code == 200
 
 
+def test_same_origin_prefers_origin_header(client):
+    token = client.get("/").headers["X-CSRF-Token"]
+
+    # a cross-origin request is rejected even though the referrer matches
+    response = client.post(
+        "/",
+        base_url="https://localhost",
+        headers={
+            "X-CSRF-Token": token,
+            "Origin": "https://other",
+            "Referer": "https://localhost/",
+        },
+    )
+    data = response.get_data(as_text=True)
+    assert "The origin does not match the host." in data
+
+    # an opaque origin can't be matched against the host
+    response = client.post(
+        "/",
+        base_url="https://localhost",
+        headers={
+            "X-CSRF-Token": token,
+            "Origin": "null",
+            "Referer": "https://localhost/",
+        },
+    )
+    data = response.get_data(as_text=True)
+    assert "The origin does not match the host." in data
+
+    # the origin is enough on its own, no referrer needed
+    response = client.post(
+        "/",
+        base_url="https://localhost",
+        headers={"X-CSRF-Token": token, "Origin": "https://localhost"},
+    )
+    assert response.status_code == 200
+
+
 def test_form_csrf_short_circuit(app, client):
     @app.route("/skip", methods=["POST"])
     def skip():

@@ -289,12 +289,19 @@ class CSRFProtect:
             self._error_response(e.args[0])
 
         if request.is_secure and current_app.config["WTF_CSRF_SSL_STRICT"]:
-            if not request.referrer:
+            # Origin is the primary signal, as recommended by OWASP. Browsers
+            # send it on every state changing cross-origin request and it is
+            # not trimmed by the page's referrer policy. Referer remains the
+            # fallback for clients that don't send an origin.
+            origin = request.headers.get("Origin")
+            good_origin = f"https://{request.host}/"
+
+            if origin:
+                if not same_origin(origin, good_origin):
+                    self._error_response("The origin does not match the host.")
+            elif not request.referrer:
                 self._error_response("The referrer header is missing.")
-
-            good_referrer = f"https://{request.host}/"
-
-            if not same_origin(request.referrer, good_referrer):
+            elif not same_origin(request.referrer, good_origin):
                 self._error_response("The referrer does not match the host.")
 
         g.csrf_valid = True  # mark this request as CSRF valid
