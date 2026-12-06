@@ -8,6 +8,10 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- ``@csrf.exempt`` matches the view function by identity instead of by
+  its ``"module.name"`` string, so an exemption no longer also applies
+  to an unrelated view that shares that name. Views wrapped with
+  ``functools.wraps`` are still matched.
 
 Version 1.3.0
 -------------

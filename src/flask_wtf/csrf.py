@@ -203,6 +203,7 @@ class CSRFProtect:
 
     def __init__(self, app=None):
         self._exempt_views = set()
+        self._exempt_view_funcs = set()
         self._exempt_blueprints = set()
 
         if app:
@@ -307,6 +308,16 @@ class CSRFProtect:
         if view is None:
             return False
 
+        # Match the registered function, or anything it wraps, by identity.
+        # A name can be shared by unrelated views, identity can't.
+        unwrapped = view
+
+        while unwrapped is not None:
+            if unwrapped in self._exempt_view_funcs:
+                return True
+
+            unwrapped = getattr(unwrapped, "__wrapped__", None)
+
         dest = f"{view.__module__}.{view.__name__}"
         return dest in self._exempt_views
 
@@ -325,6 +336,14 @@ class CSRFProtect:
             bp = Blueprint(...)
             csrf.exempt(bp)
 
+        A view may also be given as its ``"module.name"`` string, for
+        cases where the function object isn't available at the point the
+        exemption is declared.
+
+        .. versionchanged:: 1.4.0
+            A view passed as a function is matched by identity rather
+            than by its ``"module.name"`` string, which unrelated views
+            can share.
         """
 
         if isinstance(view, Blueprint):
@@ -332,11 +351,10 @@ class CSRFProtect:
             return view
 
         if isinstance(view, str):
-            view_location = view
+            self._exempt_views.add(view)
         else:
-            view_location = ".".join((view.__module__, view.__name__))
+            self._exempt_view_funcs.add(view)
 
-        self._exempt_views.add(view_location)
         return view
 
     def _error_response(self, reason):

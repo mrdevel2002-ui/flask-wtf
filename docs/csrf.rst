@@ -138,6 +138,13 @@ needed, you can exclude some views using a decorator. ::
         # ...
         return 'ok'
 
+The exemption applies to that specific function, not to its name, so
+other views are unaffected even if they are named the same. If the
+function object isn't available where you declare the exemption, pass
+its ``"module.name"`` string instead. ::
+
+    csrf.exempt('myapp.views.my_handler')
+
 You can exclude all the views of a blueprint. ::
 
     csrf.exempt(account_blueprint)

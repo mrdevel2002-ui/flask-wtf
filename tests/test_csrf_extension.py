@@ -1,3 +1,5 @@
+import functools
+
 import pytest
 from flask import Blueprint
 from flask import g
@@ -168,6 +170,44 @@ def test_exempt_view(app, csrf, client):
 
     csrf.exempt("test_csrf_extension.index")
     response = client.post("/")
+    assert response.status_code == 200
+
+
+def test_exempt_view_name_collision(app, csrf, client):
+    def register(bp):
+        @bp.route("/", methods=["POST"])
+        def item():
+            pass
+
+        return item
+
+    exempt_bp = Blueprint("exempt_item", __name__, url_prefix="/exempt-item")
+    other_bp = Blueprint("other_item", __name__, url_prefix="/other-item")
+    csrf.exempt(register(exempt_bp))
+    register(other_bp)
+    app.register_blueprint(exempt_bp)
+    app.register_blueprint(other_bp)
+
+    # both views are "<this module>.item", only the first is exempt
+    assert client.post("/exempt-item/").status_code == 200
+    assert client.post("/other-item/").status_code == 400
+
+
+def test_exempt_wrapped_view(app, csrf, client):
+    def decorate(f):
+        @functools.wraps(f)
+        def wrapper(*args, **kwargs):
+            return f(*args, **kwargs)
+
+        return wrapper
+
+    @app.route("/wrapped", methods=["POST"])
+    @decorate
+    @csrf.exempt
+    def wrapped():
+        pass
+
+    response = client.post("/wrapped")
     assert response.status_code == 200
 
 
