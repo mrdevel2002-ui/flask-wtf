@@ -105,6 +105,25 @@ be combined with ``request.files`` for the form to see the file data. ::
     form = PhotoForm(CombinedMultiDict((request.files, request.form)))
 
 
+JSON Requests
+~~~~~~~~~~~~~
+
+.. currentmodule:: flask_wtf
+
+When a request has no form data but carries a JSON body, :class:`FlaskForm`
+reads the fields from the JSON object instead. Each value is handed to the
+fields as text, the same way a submitted HTML form would deliver it: numbers
+become their decimal text, ``true`` and ``false`` become ``"true"`` and
+``"false"``, ``null`` becomes an empty string, and an array supplies one
+value per element. Nested objects and arrays have no form equivalent, so a
+body containing them is rejected with a 400 response, as is a body whose
+top level is not an object.
+
+.. versionchanged:: 1.4.0
+    JSON values are converted to text and nested values are rejected.
+    Previously they were passed through to the fields unchanged.
+
+
 Validation
 ~~~~~~~~~~
 

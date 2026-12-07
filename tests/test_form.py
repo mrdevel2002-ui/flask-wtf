@@ -2,11 +2,13 @@ from io import BytesIO
 
 from flask import json
 from flask import request
+from wtforms import BooleanField
 from wtforms import FileField
 from wtforms import HiddenField
 from wtforms import IntegerField
 from wtforms import StringField
 from wtforms.validators import DataRequired
+from wtforms.validators import Length
 from wtforms.widgets import HiddenInput
 
 from flask_wtf import FlaskForm
@@ -46,6 +48,49 @@ def test_populate_from_json(app, client):
         assert form.name.data == "json"
 
     client.post("/", data=json.dumps({"name": "json"}), content_type="application/json")
+
+
+def test_populate_from_json_scalars_as_text(app, client):
+    class F(FlaskForm):
+        class Meta:
+            csrf = False
+
+        name = StringField(validators=[DataRequired(), Length(max=8)])
+        count = IntegerField()
+        flag = BooleanField()
+        tags = StringField()
+
+    @app.route("/", methods=["POST"])
+    def index():
+        form = F()
+        assert form.validate()
+        assert form.name.data == "1"
+        assert form.count.data == 2
+        assert form.flag.data is False
+        assert form.tags.raw_data == ["a", "b"]
+
+    client.post(
+        "/",
+        data=json.dumps({"name": 1, "count": 2, "flag": False, "tags": ["a", "b"]}),
+        content_type="application/json",
+    )
+
+
+def test_populate_from_json_rejects_nested_values(app, client):
+    class F(FlaskForm):
+        class Meta:
+            csrf = False
+
+        name = StringField(validators=[DataRequired(), Length(max=8)])
+
+    @app.route("/", methods=["POST"])
+    def index():
+        form = F()
+        assert not form.validate()
+
+    for body in ({"name": {"$ne": None}}, {"name": [["x" * 100]]}, ["name", "x"]):
+        rv = client.post("/", data=json.dumps(body), content_type="application/json")
+        assert rv.status_code == 400
 
 
 def test_populate_manually(app, client):

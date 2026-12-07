@@ -4,6 +4,7 @@ from flask import session
 from markupsafe import Markup
 from werkzeug.datastructures import CombinedMultiDict
 from werkzeug.datastructures import ImmutableMultiDict
+from werkzeug.exceptions import BadRequest
 from werkzeug.utils import cached_property
 from wtforms import Form
 from wtforms.meta import DefaultMeta
@@ -27,6 +28,16 @@ class FlaskForm(Form):
     If ``formdata`` is not specified, this will use :attr:`flask.request.form`
     and :attr:`flask.request.files`.  Explicitly pass ``formdata=None`` to
     prevent this.
+
+    A JSON request body is accepted in place of form data. It must be an
+    object whose values are scalars or lists of scalars; each value is
+    passed to the fields as text, the way a submitted HTML form would.
+    Any other shape is rejected with a 400 response.
+
+    .. versionchanged:: 1.4.0
+        JSON values are converted to text before reaching the fields.
+        Nested objects and arrays are rejected instead of being passed
+        through as ``field.data``.
     """
 
     class Meta(DefaultMeta):
@@ -57,7 +68,7 @@ class FlaskForm(Form):
                     elif request.form:
                         return request.form
                     elif request.is_json:
-                        return ImmutableMultiDict(request.get_json())
+                        return _json_formdata(request.get_json())
 
                 return None
 
@@ -117,6 +128,45 @@ class FlaskForm(Form):
                 yield f
 
         return Markup("\n".join(str(f) for f in hidden_fields(fields or self)))
+
+
+def _json_formdata(data):
+    """Build the ``MultiDict`` a submitted HTML form would have produced
+    from a decoded JSON body. Each value reaches the fields as text, so
+    WTForms fields and validators see the type they are written for.
+    Objects and nested arrays have no form equivalent and are rejected.
+    """
+
+    if not isinstance(data, dict):
+        raise BadRequest("The JSON body must be an object.")
+
+    result = {}
+
+    for key, value in data.items():
+        if not isinstance(value, list):
+            value = [value]
+
+        result[key] = [_json_text(key, v) for v in value]
+
+    return ImmutableMultiDict(result)
+
+
+def _json_text(key, value):
+    if isinstance(value, str):
+        return value
+
+    if value is None:
+        return ""
+
+    if isinstance(value, bool):
+        return "true" if value else "false"
+
+    if isinstance(value, (int, float)):
+        return str(value)
+
+    raise BadRequest(
+        f"The JSON value for {key!r} must be a scalar or a list of scalars."
+    )
 
 
 def _is_submitted():

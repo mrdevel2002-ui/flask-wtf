@@ -8,6 +8,10 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- Convert JSON request values to text before they reach the form fields,
+  and reject JSON bodies containing nested objects or arrays with a 400
+  response. Previously ``field.data`` on a ``StringField`` could be a
+  ``dict`` or ``list`` that still passed ``DataRequired`` and ``Length``.
 
 Version 1.3.0
 -------------
