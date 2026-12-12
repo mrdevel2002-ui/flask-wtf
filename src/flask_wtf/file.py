@@ -39,6 +39,21 @@ class MultipleFileField(_MultipleFileField):
             self.raw_data = ()
 
 
+def _uploaded_files(data):
+    """The uploads held in a file field's ``data``.
+
+    A field can hold a list that mixes uploads with other values: an unfilled
+    file input, an empty :class:`~wtforms.fields.FieldList` entry, or a plain
+    form value sent under the same name. The uploads that are present still
+    need to be validated.
+    """
+
+    if not isinstance(data, list):
+        data = [data]
+
+    return [x for x in data if isinstance(x, FileStorage) and x]
+
+
 class FileRequired(DataRequired):
     """Validates that the uploaded files(s) is a Werkzeug
     :class:`~werkzeug.datastructures.FileStorage` object.
@@ -70,6 +85,10 @@ class FileAllowed:
     :param message: error message
 
     You can also use the synonym ``file_allowed``.
+
+    .. versionchanged:: 1.4.0
+        Every upload the field holds is checked, even when the field also
+        holds entries that are not uploads.
     """
 
     def __init__(self, upload_set, message=None):
@@ -77,15 +96,14 @@ class FileAllowed:
         self.message = message
 
     def __call__(self, form, field):
-        field_data = [field.data] if not isinstance(field.data, list) else field.data
-        if not (
-            all(isinstance(x, FileStorage) and x for x in field_data) and field_data
-        ):
+        files = _uploaded_files(field.data)
+
+        if not files:
             return
 
-        filenames = [f.filename.lower() for f in field_data]
+        for f in files:
+            filename = f.filename.lower()
 
-        for filename in filenames:
             if isinstance(self.upload_set, abc.Iterable):
                 if any(filename.endswith("." + x) for x in self.upload_set):
                     continue
@@ -97,7 +115,7 @@ class FileAllowed:
                     ).format(extensions=", ".join(self.upload_set))
                 )
 
-            if not self.upload_set.file_allowed(field_data, filename):
+            if not self.upload_set.file_allowed(f, filename):
                 raise StopValidation(
                     self.message
                     or field.gettext("File does not have an approved extension.")
@@ -116,6 +134,10 @@ class FileSize:
     :param message: error message
 
     You can also use the synonym ``file_size``.
+
+    .. versionchanged:: 1.4.0
+        Every upload the field holds is checked, even when the field also
+        holds entries that are not uploads.
     """
 
     def __init__(self, max_size, min_size=0, message=None):
@@ -124,13 +146,12 @@ class FileSize:
         self.message = message
 
     def __call__(self, form, field):
-        field_data = [field.data] if not isinstance(field.data, list) else field.data
-        if not (
-            all(isinstance(x, FileStorage) and x for x in field_data) and field_data
-        ):
+        files = _uploaded_files(field.data)
+
+        if not files:
             return
 
-        for f in field_data:
+        for f in files:
             if isinstance(f.stream, BytesIO):
                 file_size = f.getbuffer().nbytes
             elif f.seekable():

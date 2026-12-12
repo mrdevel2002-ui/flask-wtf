@@ -8,6 +8,9 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- :class:`~flask_wtf.file.FileAllowed` and :class:`~flask_wtf.file.FileSize`
+  check every upload a field holds instead of skipping the field when it also
+  holds an entry that is not an upload.
 
 Version 1.3.0
 -------------

@@ -4,6 +4,7 @@ import pytest
 from werkzeug.datastructures import FileStorage
 from werkzeug.datastructures import ImmutableMultiDict
 from werkzeug.datastructures import MultiDict
+from wtforms import FieldList
 from wtforms import FileField as BaseFileField
 from wtforms import MultipleFileField as BaseMultipleFileField
 from wtforms.validators import Length
@@ -267,6 +268,37 @@ def test_validate_base_multiple_field(req_ctx):
     assert not F().validate()
     assert not F(f=[FileStorage()]).validate()
     assert F(f=[FileStorage(filename="real")]).validate()
+
+
+def test_files_allowed_alongside_non_upload(req_ctx):
+    class F(FlaskForm):
+        class Meta:
+            csrf = False
+
+        f = BaseMultipleFileField(validators=[FileAllowed(("txt",))])
+
+    # an unfilled file input, which is what a browser sends for a file input
+    # the user left alone
+    form = F(f=[FileStorage(filename="test.png"), FileStorage()])
+    assert not form.validate()
+    assert form.f.errors[0] == "File does not have an approved extension: txt"
+
+    # a plain form value sent under the same name as the file input
+    form = F(f=[FileStorage(filename="test.png"), "not a file"])
+    assert not form.validate()
+    assert form.f.errors[0] == "File does not have an approved extension: txt"
+
+
+def test_file_size_alongside_non_upload(req_ctx):
+    class F(FlaskForm):
+        class Meta:
+            csrf = False
+
+        f = FieldList(FileField(), validators=[FileSize(max_size=10)])
+
+    form = F(f=[FileStorage(BytesIO(b"\0" * 100), filename="big.txt"), None])
+    assert not form.validate()
+    assert form.f.errors[0] == "File must be between 0 and 10 bytes."
 
 
 def test_file_size_small_files_pass_validation(form, tmp_path):
