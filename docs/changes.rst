@@ -8,6 +8,9 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- :class:`~flask_wtf.file.FileAllowed` no longer approves a name that is only
+  an extension, such as ``.txt``, matching what the ``UploadSet`` form of the
+  validator already did. :issue:`465`
 
 Version 1.3.0
 -------------

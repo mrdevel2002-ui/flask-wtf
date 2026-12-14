@@ -1,6 +1,7 @@
 from collections import abc
 from io import BytesIO
 from io import SEEK_END
+from os.path import splitext
 
 from werkzeug.datastructures import FileStorage
 from wtforms import FileField as _FileField
@@ -70,6 +71,10 @@ class FileAllowed:
     :param message: error message
 
     You can also use the synonym ``file_allowed``.
+
+    .. versionchanged:: 1.4.0
+        A name that is only an extension, such as ``.txt``, is no longer
+        approved.
     """
 
     def __init__(self, upload_set, message=None):
@@ -87,7 +92,11 @@ class FileAllowed:
 
         for filename in filenames:
             if isinstance(self.upload_set, abc.Iterable):
-                if any(filename.endswith("." + x) for x in self.upload_set):
+                # ".txt" names a dotfile instead of carrying an extension,
+                # which is what splitext reports for it
+                if splitext(filename)[1] and any(
+                    filename.endswith("." + x) for x in self.upload_set
+                ):
                     continue
 
                 raise StopValidation(

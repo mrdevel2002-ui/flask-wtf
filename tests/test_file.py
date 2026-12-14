@@ -67,6 +67,24 @@ def test_file_allowed(form):
     assert f.file.errors[0] == "File does not have an approved extension: txt"
 
 
+def test_file_allowed_extension_only_filename(form):
+    form.file.kwargs["validators"] = [FileAllowed(("txt",))]
+
+    f = form(file=FileStorage(filename=".txt"))
+    assert not f.validate()
+    assert f.file.errors[0] == "File does not have an approved extension: txt"
+
+    f = form(file=FileStorage(filename="..txt"))
+    assert not f.validate()
+
+
+def test_file_allowed_multi_part_extension(form):
+    form.file.kwargs["validators"] = [FileAllowed(("tar.gz",))]
+
+    f = form(file=FileStorage(filename="archive.tar.gz"))
+    assert f.validate()
+
+
 def test_file_allowed_uploadset(app, form):
     pytest.importorskip("flask_uploads")
     from flask_uploads import configure_uploads
