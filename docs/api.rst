@@ -9,8 +9,6 @@ Forms and Fields
 .. autoclass:: FlaskForm
     :members:
 
-.. autoclass:: Form(...)
-
 .. autoclass:: RecaptchaField
 
 .. autoclass:: Recaptcha

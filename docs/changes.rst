@@ -8,6 +8,10 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- ``flask_wtf.Form`` is no longer importable. :pr:`484` removed the
+  deprecated class but not the name, which then resolved to
+  :class:`wtforms.Form` and built forms with no CSRF field. Subclass
+  :class:`~flask_wtf.FlaskForm` instead.
 
 Version 1.3.0
 -------------

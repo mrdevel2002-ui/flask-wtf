@@ -5,7 +5,7 @@ from markupsafe import Markup
 from werkzeug.datastructures import CombinedMultiDict
 from werkzeug.datastructures import ImmutableMultiDict
 from werkzeug.utils import cached_property
-from wtforms import Form
+from wtforms import Form as _Form
 from wtforms.meta import DefaultMeta
 from wtforms.widgets import HiddenInput
 
@@ -21,12 +21,17 @@ SUBMIT_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 _Auto = object()
 
 
-class FlaskForm(Form):
+class FlaskForm(_Form):
     """Flask-specific subclass of WTForms :class:`~wtforms.form.Form`.
 
     If ``formdata`` is not specified, this will use :attr:`flask.request.form`
     and :attr:`flask.request.files`.  Explicitly pass ``formdata=None`` to
     prevent this.
+
+    .. versionchanged:: 1.4.0
+        ``flask_wtf.Form``, the name this class carried before 0.13, is no
+        longer importable. It resolved to :class:`wtforms.Form`, which has no
+        CSRF field.
     """
 
     class Meta(DefaultMeta):

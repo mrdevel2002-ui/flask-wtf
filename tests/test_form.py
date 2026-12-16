@@ -9,6 +9,7 @@ from wtforms import StringField
 from wtforms.validators import DataRequired
 from wtforms.widgets import HiddenInput
 
+import flask_wtf.form
 from flask_wtf import FlaskForm
 
 
@@ -128,3 +129,11 @@ def test_set_default_message_language(app, client):
 
     client.post("/default", data={"name": "  "})
     client.post("/es", data={"name": "  "})
+
+
+def test_wtforms_form_not_exported():
+    # flask_wtf.Form was removed in 1.0, but the name kept resolving to
+    # wtforms.Form, whose forms have no csrf_token field.
+    assert "Form" not in flask_wtf.__all__
+    assert not hasattr(flask_wtf, "Form")
+    assert not hasattr(flask_wtf.form, "Form")
