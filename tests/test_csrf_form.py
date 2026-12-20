@@ -1,6 +1,7 @@
 import pytest
 from flask import g
 from flask import session
+from werkzeug.datastructures import MultiDict
 from wtforms import ValidationError
 
 from flask_wtf import FlaskForm
@@ -20,6 +21,31 @@ def test_csrf_requires_secret_key(app, req_ctx):
     del app.config["WTF_CSRF_SECRET_KEY"]
     # use direct argument
     generate_csrf(secret_key="direct")
+
+
+def test_validate_secret_key_fallbacks(app, req_ctx):
+    token = generate_csrf()
+    rotated_out = app.secret_key
+    app.secret_key = "rotated"
+    app.config["SECRET_KEY_FALLBACKS"] = [rotated_out]
+    validate_csrf(token)
+
+
+def test_secret_key_fallbacks_skipped_for_wtf_csrf_secret_key(app, req_ctx):
+    app.config["WTF_CSRF_SECRET_KEY"] = "wtf_secret"
+    token = generate_csrf()
+    app.config["WTF_CSRF_SECRET_KEY"] = "rotated_wtf_secret"
+    app.config["SECRET_KEY_FALLBACKS"] = ["wtf_secret"]
+    e = pytest.raises(ValidationError, validate_csrf, token)
+    assert str(e.value) == "The CSRF token is invalid."
+
+
+def test_form_secret_key_fallbacks(app, req_ctx):
+    token = generate_csrf()
+    rotated_out = app.secret_key
+    app.secret_key = "rotated"
+    app.config["SECRET_KEY_FALLBACKS"] = [rotated_out]
+    assert FlaskForm(formdata=MultiDict({"csrf_token": token})).validate()
 
 
 def test_token_stored_by_generate(req_ctx):

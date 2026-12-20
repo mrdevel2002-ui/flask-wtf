@@ -8,6 +8,9 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- CSRF tokens signed with a key listed in ``SECRET_KEY_FALLBACKS`` are
+  accepted when validating, so rotating ``SECRET_KEY`` no longer rejects
+  tokens that are already in flight.
 
 Version 1.3.0
 -------------

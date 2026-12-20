@@ -8,7 +8,9 @@ Configuration
                            controls whether every view is protected by default.
                            Default is ``True``.
 ``WTF_CSRF_SECRET_KEY``    Random data for generating secure tokens. If this is
-                           not set then ``SECRET_KEY`` is used.
+                           not set then ``SECRET_KEY`` is used, along with the
+                           keys in Flask's ``SECRET_KEY_FALLBACKS`` when
+                           validating a token.
 ``WTF_CSRF_METHODS``       HTTP methods to protect from CSRF. Default is
                            ``{'POST', 'PUT', 'PATCH', 'DELETE'}``.
 ``WTF_CSRF_FIELD_NAME``    Name of the form field and session key that holds the

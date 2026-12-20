@@ -35,12 +35,7 @@ def generate_csrf(secret_key=None, token_key=None):
         Default is ``WTF_CSRF_FIELD_NAME`` or ``'csrf_token'``.
     """
 
-    secret_key = _get_config(
-        secret_key,
-        "WTF_CSRF_SECRET_KEY",
-        current_app.secret_key,
-        message="A secret key is required to use CSRF.",
-    )
+    secret_keys = _get_secret_keys(secret_key)
     field_name = _get_config(
         token_key,
         "WTF_CSRF_FIELD_NAME",
@@ -49,7 +44,7 @@ def generate_csrf(secret_key=None, token_key=None):
     )
 
     if field_name not in g:
-        s = URLSafeTimedSerializer(secret_key, salt="wtf-csrf-token")
+        s = URLSafeTimedSerializer(secret_keys, salt="wtf-csrf-token")
 
         if field_name not in session:
             session[field_name] = hashlib.sha1(os.urandom(64)).hexdigest()
@@ -79,17 +74,15 @@ def validate_csrf(data, secret_key=None, time_limit=None, token_key=None):
 
     :raises ValidationError: Contains the reason that validation failed.
 
+    .. versionchanged:: 1.4.0
+        Tokens signed with a key in ``SECRET_KEY_FALLBACKS`` are accepted.
+
     .. versionchanged:: 0.14
         Raises ``ValidationError`` with a specific error message rather than
         returning ``True`` or ``False``.
     """
 
-    secret_key = _get_config(
-        secret_key,
-        "WTF_CSRF_SECRET_KEY",
-        current_app.secret_key,
-        message="A secret key is required to use CSRF.",
-    )
+    secret_keys = _get_secret_keys(secret_key)
     field_name = _get_config(
         token_key,
         "WTF_CSRF_FIELD_NAME",
@@ -104,7 +97,7 @@ def validate_csrf(data, secret_key=None, time_limit=None, token_key=None):
     if field_name not in session:
         raise ValidationError("The CSRF session token is missing.")
 
-    s = URLSafeTimedSerializer(secret_key, salt="wtf-csrf-token")
+    s = URLSafeTimedSerializer(secret_keys, salt="wtf-csrf-token")
 
     try:
         token = s.loads(data, max_age=time_limit)
@@ -134,6 +127,33 @@ def csrf_meta_tag(name=None, secret_key=None, token_key=None):
     name = _get_config(name, "WTF_CSRF_META_NAME", "csrf-token")
     token = generate_csrf(secret_key=secret_key, token_key=token_key)
     return Markup(f'<meta name="{escape(name)}" content="{escape(token)}">')
+
+
+def _get_secret_keys(secret_key=None):
+    """Find the keys that sign and validate CSRF tokens, oldest first.
+
+    When tokens are signed with the app's ``SECRET_KEY``, the keys in
+    ``SECRET_KEY_FALLBACKS`` are accepted as well, the same way Flask signs
+    and reads the session cookie, so rotating the key doesn't reject tokens
+    that are already in flight. A dedicated ``WTF_CSRF_SECRET_KEY`` is used on
+    its own.
+
+    :param secret_key: already provided secret key
+    :raises RuntimeError: if no secret key is found
+    """
+
+    secret_key = _get_config(
+        secret_key,
+        "WTF_CSRF_SECRET_KEY",
+        current_app.secret_key,
+        message="A secret key is required to use CSRF.",
+    )
+    fallbacks = current_app.config.get("SECRET_KEY_FALLBACKS")
+
+    if not fallbacks or secret_key != current_app.secret_key:
+        return secret_key
+
+    return [*fallbacks, secret_key]
 
 
 def _get_config(
