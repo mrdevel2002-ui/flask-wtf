@@ -270,6 +270,11 @@ class CSRFProtect:
         :meth:`exempt` are skipped. This lets you combine a custom
         ``before_request`` hook (or any manual call) with the declarative
         ``@csrf.exempt`` decorator.
+
+        .. versionchanged:: 1.4.0
+            A ``Referer`` the ``WTF_CSRF_SSL_STRICT`` check cannot parse is
+            rejected with :class:`CSRFError` rather than raising
+            ``ValueError``.
         """
 
         if apply_exemptions:
@@ -355,11 +360,20 @@ class CSRFError(BadRequest):
 
 
 def same_origin(current_uri, compare_uri):
-    current = urlparse(current_uri)
-    compare = urlparse(compare_uri)
+    try:
+        current = urlparse(current_uri)
+        compare = urlparse(compare_uri)
 
-    return (
-        current.scheme == compare.scheme
-        and current.hostname == compare.hostname
-        and current.port == compare.port
-    )
+        if "\\" in current.netloc or "\\" in compare.netloc:
+            # Browsers end the authority at a backslash, urlparse reads past
+            # it, so the two disagree about which host the URI points at.
+            return False
+
+        return (
+            current.scheme == compare.scheme
+            and current.hostname == compare.hostname
+            and current.port == compare.port
+        )
+    except ValueError:
+        # Unparsable authority: a bad port or an unterminated IPv6 literal.
+        return False

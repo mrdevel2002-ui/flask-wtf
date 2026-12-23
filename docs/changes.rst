@@ -8,6 +8,10 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- The ``WTF_CSRF_SSL_STRICT`` referrer check treats a referrer it cannot parse
+  as a mismatch, instead of raising ``ValueError``. ``same_origin()`` also
+  rejects an authority containing a backslash, which browsers and
+  :func:`urllib.parse.urlparse` resolve to different hosts.
 
 Version 1.3.0
 -------------

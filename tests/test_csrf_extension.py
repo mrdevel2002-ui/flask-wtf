@@ -143,6 +143,32 @@ def test_same_origin(client):
     assert response.status_code == 200
 
 
+@pytest.mark.parametrize(
+    "referrer",
+    ["https://localhost:notaport/", "https://localhost:99999/", "https://[::1/"],
+)
+def test_same_origin_unparsable_referrer(client, referrer):
+    token = client.get("/").headers["X-CSRF-Token"]
+    response = client.post(
+        "/",
+        base_url="https://localhost",
+        headers={"X-CSRF-Token": token, "Referer": referrer},
+    )
+    assert response.status_code == 400
+    assert "The referrer does not match the host." in response.get_data(as_text=True)
+
+
+def test_same_origin_backslash_in_authority(client):
+    token = client.get("/").headers["X-CSRF-Token"]
+    response = client.post(
+        "/",
+        base_url="https://localhost",
+        headers={"X-CSRF-Token": token, "Referer": "https://other\\@localhost/"},
+    )
+    assert response.status_code == 400
+    assert "The referrer does not match the host." in response.get_data(as_text=True)
+
+
 def test_form_csrf_short_circuit(app, client):
     @app.route("/skip", methods=["POST"])
     def skip():
