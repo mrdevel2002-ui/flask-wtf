@@ -199,6 +199,10 @@ class CSRFProtect:
     ``{{ csrf_token() }}``.
 
     See the :ref:`csrf` documentation.
+
+    .. versionchanged:: 1.4.0
+        ``WTF_CSRF_METHODS`` entries are upper cased, and a bare string is
+        treated as a single method name.
     """
 
     def __init__(self, app=None):
@@ -213,9 +217,12 @@ class CSRFProtect:
 
         app.config.setdefault("WTF_CSRF_ENABLED", True)
         app.config.setdefault("WTF_CSRF_CHECK_DEFAULT", True)
-        app.config["WTF_CSRF_METHODS"] = set(
-            app.config.get("WTF_CSRF_METHODS", ["POST", "PUT", "PATCH", "DELETE"])
-        )
+        methods = app.config.get("WTF_CSRF_METHODS", ["POST", "PUT", "PATCH", "DELETE"])
+
+        if isinstance(methods, str):
+            methods = [methods]
+
+        app.config["WTF_CSRF_METHODS"] = {m.upper() for m in methods}
         app.config.setdefault("WTF_CSRF_FIELD_NAME", "csrf_token")
         app.config.setdefault("WTF_CSRF_HEADERS", ["X-CSRFToken", "X-CSRF-Token"])
         app.config.setdefault("WTF_CSRF_META_NAME", "csrf-token")

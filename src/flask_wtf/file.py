@@ -65,14 +65,20 @@ class FileAllowed:
     """Validates that the uploaded file(s) is allowed by a given list of
     extensions or a Flask-Uploads :class:`~flaskext.uploads.UploadSet`.
 
-    :param upload_set: A list of extensions or an
+    :param upload_set: A list of extensions, a single extension, or an
         :class:`~flaskext.uploads.UploadSet`
     :param message: error message
 
     You can also use the synonym ``file_allowed``.
+
+    .. versionchanged:: 1.4.0
+        A single extension passed as a string is treated as a one item list.
     """
 
     def __init__(self, upload_set, message=None):
+        if isinstance(upload_set, str):
+            upload_set = (upload_set,)
+
         self.upload_set = upload_set
         self.message = message
 

@@ -8,6 +8,10 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- ``WTF_CSRF_METHODS`` entries are upper cased, and a bare string is treated as
+  a single method name. Both shapes previously matched no request method, which
+  left every view unprotected. :class:`~flask_wtf.file.FileAllowed` treats a
+  bare string the same way.
 
 Version 1.3.0
 -------------

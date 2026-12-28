@@ -1,5 +1,6 @@
 import pytest
 from flask import Blueprint
+from flask import Flask
 from flask import g
 from flask import render_template_string
 from flask import request
@@ -101,6 +102,27 @@ def test_protect(app, client, app_ctx):
     assert client.post("/", data={"prefix-csrf_token": token}).status_code == 200
     assert client.post("/", data={"prefix-csrf_token": ""}).status_code == 400
     assert client.post("/", headers={"X-CSRF-Token": token}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "methods", ["POST", ["post", "put"], ["Post"], ("POST",), {"POST"}]
+)
+def test_csrf_methods_normalized(methods):
+    # a bare string is iterated character by character, and request.method is
+    # always upper case, so either shape used to leave every view unprotected
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.config["WTF_CSRF_METHODS"] = methods
+    CSRFProtect(app)
+
+    @app.route("/", methods=["POST"])
+    def index():
+        return ""
+
+    assert "POST" in app.config["WTF_CSRF_METHODS"]
+    response = app.test_client().post("/")
+    assert response.status_code == 400
+    assert "The CSRF token is missing." in response.get_data(as_text=True)
 
 
 def test_same_origin(client):

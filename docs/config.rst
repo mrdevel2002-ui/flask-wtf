@@ -10,7 +10,9 @@ Configuration
 ``WTF_CSRF_SECRET_KEY``    Random data for generating secure tokens. If this is
                            not set then ``SECRET_KEY`` is used.
 ``WTF_CSRF_METHODS``       HTTP methods to protect from CSRF. Default is
-                           ``{'POST', 'PUT', 'PATCH', 'DELETE'}``.
+                           ``{'POST', 'PUT', 'PATCH', 'DELETE'}``. Entries are
+                           upper cased, and a bare string is read as a single
+                           method name.
 ``WTF_CSRF_FIELD_NAME``    Name of the form field and session key that holds the
                            CSRF token. Default is ``csrf_token``.
 ``WTF_CSRF_HEADERS``       HTTP headers to search for CSRF token when it is not
