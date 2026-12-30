@@ -39,6 +39,22 @@ def test_populate_from_files(app, client):
     client.post("/", data={"name": "files", "avatar": (BytesIO(), "flask.png")})
 
 
+def test_form_value_wins_over_file_with_same_name(app, client):
+    @app.route("/", methods=["POST"])
+    def index():
+        form = BasicForm()
+        assert form.name.data == "form"
+        assert form.avatar.data.filename == "flask.png"
+
+    client.post(
+        "/",
+        data={
+            "name": [(BytesIO(b"payload"), "payload.exe"), "form"],
+            "avatar": (BytesIO(), "flask.png"),
+        },
+    )
+
+
 def test_populate_from_json(app, client):
     @app.route("/", methods=["POST"])
     def index():

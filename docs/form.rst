@@ -95,14 +95,16 @@ Remember to set the ``enctype`` of the HTML form to
 
 Flask-WTF handles passing form data to the form for you.
 If you pass in the data explicitly, remember that ``request.form`` must
-be combined with ``request.files`` for the form to see the file data. ::
+be combined with ``request.files`` for the form to see the file data.
+List ``request.form`` first so that a file part cannot take over a field
+that is not a file field. ::
 
     form = PhotoForm()
     # is equivalent to:
 
     from flask import request
     from werkzeug.datastructures import CombinedMultiDict
-    form = PhotoForm(CombinedMultiDict((request.files, request.form)))
+    form = PhotoForm(CombinedMultiDict((request.form, request.files)))
 
 
 Validation

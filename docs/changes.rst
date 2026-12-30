@@ -8,6 +8,9 @@ Unreleased
 
 - Require Flask >= 3.0, Werkzeug >= 3.0, WTForms >= 3.0 and
   ItsDangerous >= 2.1.2.
+- ``FlaskForm`` reads a field that is present in both ``request.form`` and
+  ``request.files`` from ``request.form``, so an uploaded file can no longer
+  take over the value of a field that is not a file field.
 
 Version 1.3.0
 -------------

@@ -27,6 +27,10 @@ class FlaskForm(Form):
     If ``formdata`` is not specified, this will use :attr:`flask.request.form`
     and :attr:`flask.request.files`.  Explicitly pass ``formdata=None`` to
     prevent this.
+
+    .. versionchanged:: 1.4.0
+        Values from :attr:`flask.request.form` take precedence over
+        :attr:`flask.request.files` when both carry the same field name.
     """
 
     class Meta(DefaultMeta):
@@ -53,7 +57,7 @@ class FlaskForm(Form):
             if formdata is _Auto:
                 if _is_submitted():
                     if request.files:
-                        return CombinedMultiDict((request.files, request.form))
+                        return CombinedMultiDict((request.form, request.files))
                     elif request.form:
                         return request.form
                     elif request.is_json:
